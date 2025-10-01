@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ["15", "16", "17"]
+    env:
+      PGRX_PG_CONFIG_AS_ENV: "true"
+      PGRX_PG_CONFIG_VERSION: ${{ matrix.pg }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install PostgreSQL ${{ matrix.pg }}
+        uses: ankane/setup-postgresql@v1
+        with:
+          postgresql-version: ${{ matrix.pg }}
+      - name: Capture pg_config
+        run: |
+          echo "PGRX_PG_CONFIG_BINDIR=$(pg_config --bindir)" >> $GITHUB_ENV
+          echo "PGRX_PG_CONFIG_INCLUDEDIR_SERVER=$(pg_config --includedir-server)" >> $GITHUB_ENV
+          echo "PGRX_PG_CONFIG_PKGLIBDIR=$(pg_config --pkglibdir)" >> $GITHUB_ENV
+          echo "PGRX_PG_CONFIG_SHARED_DIR=$(pg_config --sharedir)" >> $GITHUB_ENV
+          echo "PGRX_PG_CONFIG_CPPFLAGS=$(pg_config --cppflags)" >> $GITHUB_ENV
+      - name: Build (pg${{ matrix.pg }})
+        run: cargo build --features pg${{ matrix.pg }} --no-default-features

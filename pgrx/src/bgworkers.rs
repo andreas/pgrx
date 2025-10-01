@@ -79,7 +79,8 @@ impl BackgroundWorker {
             feature = "pg13",
             feature = "pg14",
             feature = "pg15",
-            feature = "pg16"
+            feature = "pg16",
+            feature = "pg17"
         ))]
         const LEN: usize = 96;
 
@@ -199,7 +200,8 @@ impl BackgroundWorker {
                 feature = "pg13",
                 feature = "pg14",
                 feature = "pg15",
-                feature = "pg16"
+                feature = "pg16",
+                feature = "pg17"
             ))]
             pg_sys::BackgroundWorkerInitializeConnection(db, user, 0);
         };
@@ -640,6 +642,23 @@ impl<'a> Into<pg_sys::BackgroundWorker> for &'a BackgroundWorkerBuilder {
             bgw_notify_pid: self.bgw_notify_pid,
         };
 
+        #[cfg(feature = "pg17")]
+        let bgw = pg_sys::BackgroundWorker {
+            bgw_name: RpgffiChar96::from(&self.bgw_name[..]).0,
+            bgw_type: RpgffiChar96::from(&self.bgw_type[..]).0,
+            bgw_flags: self.bgw_flags.bits(),
+            bgw_start_time: self.bgw_start_time as u32,
+            bgw_restart_time: match self.bgw_restart_time {
+                None => -1,
+                Some(d) => d.as_secs() as i32,
+            },
+            bgw_library_name: RpgffiCharPath::from(&self.bgw_library_name[..]).0,
+            bgw_function_name: RpgffiChar96::from(&self.bgw_function_name[..]).0,
+            bgw_main_arg: self.bgw_main_arg,
+            bgw_extra: RpgffiChar128::from(&self.bgw_extra[..]).0,
+            bgw_notify_pid: self.bgw_notify_pid,
+        };
+
         bgw
     }
 }
@@ -665,7 +684,8 @@ fn wait_latch(timeout: libc::c_long, wakeup_flags: WLflags) -> i32 {
     feature = "pg13",
     feature = "pg14",
     feature = "pg15",
-    feature = "pg16"
+    feature = "pg16",
+    feature = "pg17"
 ))]
 type RpgffiChar = RpgffiChar96;
 
@@ -702,5 +722,19 @@ impl<'a> From<&'a str> for RpgffiChar128 {
             *dest = *src as c_char;
         }
         RpgffiChar128(r)
+    }
+}
+
+#[cfg(feature = "pg17")]
+struct RpgffiCharPath([c_char; 1024]);
+
+#[cfg(feature = "pg17")]
+impl<'a> From<&'a str> for RpgffiCharPath {
+    fn from(string: &str) -> Self {
+        let mut r = [0; 1024];
+        for (dest, src) in r.iter_mut().zip(string.as_bytes()) {
+            *dest = *src as c_char;
+        }
+        RpgffiCharPath(r)
     }
 }

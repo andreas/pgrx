@@ -62,6 +62,9 @@ pub(crate) struct Init {
     /// If installed locally, the path to PG16's `pgconfig` tool, or `download` to have pgrx download/compile/install it
     #[clap(env = "PG16_PG_CONFIG", long)]
     pg16: Option<String>,
+    /// If installed locally, the path to PG17's `pgconfig` tool, or `download` to have pgrx download/compile/install it
+    #[clap(env = "PG17_PG_CONFIG", long)]
+    pg17: Option<String>,
     #[clap(from_global, action = ArgAction::Count)]
     verbose: u8,
     #[clap(long, help = "Base port number")]
@@ -101,6 +104,9 @@ impl CommandExecute for Init {
         }
         if let Some(ref version) = self.pg16 {
             versions.insert("pg16", version.clone());
+        }
+        if let Some(ref version) = self.pg17 {
+            versions.insert("pg17", version.clone());
         }
 
         if versions.is_empty() {
@@ -413,11 +419,11 @@ fn configure_postgres(pg_config: &PgConfig, pgdir: &PathBuf, init: &Init) -> eyr
     for var in PROCESS_ENV_DENYLIST {
         command.env_remove(var);
     }
-    // Work around the fact that pg16 requires icu to be installed and available
-    // via pkg-config, but doesn't add it to the pkg-config path. (Does a decent
+    // Work around the fact that pg16/pg17 require icu to be installed and available
+    // via pkg-config, but may not add it to the pkg-config path. (Does a decent
     // number of checks to try to avoid causing trouble when things were
     // actually fine).
-    if cfg!(target_os = "macos") && pg_config.major_version().unwrap_or(0) == 16 {
+    if cfg!(target_os = "macos") && matches!(pg_config.major_version().unwrap_or(0), 16 | 17) {
         fixup_homebrew_for_icu(&mut command);
     }
     let command_str = format!("{:?}", command);

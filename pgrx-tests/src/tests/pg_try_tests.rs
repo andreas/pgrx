@@ -34,7 +34,7 @@ fn crash() {
             );
         }
 
-        #[cfg(feature = "pg16")]
+        #[cfg(any(feature = "pg16", feature = "pg17"))]
         error!("panic in walker");
     }
 

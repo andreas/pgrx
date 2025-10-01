@@ -34,7 +34,8 @@ pub use datum::Datum;
     feature = "pg13",
     feature = "pg14",
     feature = "pg15",
-    feature = "pg16"
+    feature = "pg16",
+    feature = "pg17"
 ))]
 pub use datum::NullableDatum;
 

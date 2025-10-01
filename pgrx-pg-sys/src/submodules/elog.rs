@@ -424,7 +424,8 @@ pub fn interrupt_pending() -> bool {
         feature = "pg13",
         feature = "pg14",
         feature = "pg15",
-        feature = "pg16"
+        feature = "pg16",
+        feature = "pg17"
     ))]
     unsafe {
         crate::InterruptPending != 0
@@ -449,7 +450,8 @@ macro_rules! check_for_interrupts {
             feature = "pg13",
             feature = "pg14",
             feature = "pg15",
-            feature = "pg16"
+            feature = "pg16",
+            feature = "pg17"
         ))]
         #[allow(unused_unsafe)]
         unsafe {
