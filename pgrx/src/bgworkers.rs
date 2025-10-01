@@ -75,7 +75,8 @@ impl BackgroundWorker {
             feature = "pg13",
             feature = "pg14",
             feature = "pg15",
-            feature = "pg16"
+            feature = "pg16",
+            feature = "pg17"
         ))]
         const LEN: usize = 96;
 
@@ -165,7 +166,8 @@ impl BackgroundWorker {
                 feature = "pg13",
                 feature = "pg14",
                 feature = "pg15",
-                feature = "pg16"
+                feature = "pg16",
+                feature = "pg17"
             ))]
             pg_sys::BackgroundWorkerInitializeConnection(db, user, 0);
         };
@@ -572,7 +574,8 @@ impl<'a> Into<pg_sys::BackgroundWorker> for &'a BackgroundWorkerBuilder {
             feature = "pg13",
             feature = "pg14",
             feature = "pg15",
-            feature = "pg16"
+            feature = "pg16",
+            feature = "pg17"
         ))]
         let bgw = pg_sys::BackgroundWorker {
             bgw_name: RpgffiChar::from(&self.bgw_name[..]).0,
@@ -583,7 +586,7 @@ impl<'a> Into<pg_sys::BackgroundWorker> for &'a BackgroundWorkerBuilder {
                 None => -1,
                 Some(d) => d.as_secs() as i32,
             },
-            bgw_library_name: RpgffiChar::from(&self.bgw_library_name[..]).0,
+            bgw_library_name: RpgffiLibChar::from(&self.bgw_library_name[..]).0,
             bgw_function_name: RpgffiChar::from(&self.bgw_function_name[..]).0,
             bgw_main_arg: self.bgw_main_arg,
             bgw_extra: RpgffiChar128::from(&self.bgw_extra[..]).0,
@@ -615,9 +618,16 @@ fn wait_latch(timeout: libc::c_long, wakeup_flags: WLflags) -> i32 {
     feature = "pg13",
     feature = "pg14",
     feature = "pg15",
-    feature = "pg16"
+    feature = "pg16",
+    feature = "pg17"
 ))]
 type RpgffiChar = RpgffiChar96;
+
+// For pg17, lib and function fields accept up to 1024 bytes; for earlier, 96 works too if struct layout matches
+#[cfg(feature = "pg17")]
+type RpgffiLibChar = RpgffiChar1024;
+#[cfg(not(feature = "pg17"))]
+type RpgffiLibChar = RpgffiChar96;
 
 struct RpgffiChar64([c_char; 64]);
 
@@ -652,5 +662,17 @@ impl<'a> From<&'a str> for RpgffiChar128 {
             *dest = *src as c_char;
         }
         RpgffiChar128(r)
+    }
+}
+
+struct RpgffiChar1024([c_char; 1024]);
+
+impl<'a> From<&'a str> for RpgffiChar1024 {
+    fn from(string: &str) -> Self {
+        let mut r = [0; 1024];
+        for (dest, src) in r.iter_mut().zip(string.as_bytes()) {
+            *dest = *src as c_char;
+        }
+        RpgffiChar1024(r)
     }
 }

@@ -11,9 +11,10 @@
 //! Helper implementations for returning sets and tables from `#[pg_extern]`-style functions
 use crate::iter::{SetOfIterator, TableIterator};
 use crate::{
-    pg_return_null, pg_sys, srf_first_call_init, srf_is_first_call, srf_per_call_setup,
-    srf_return_done, srf_return_next, IntoDatum, IntoHeapTuple, PgMemoryContexts,
+    pg_sys, srf_first_call_init, srf_is_first_call, srf_per_call_setup, srf_return_done,
+    srf_return_next, IntoDatum, IntoHeapTuple, PgMemoryContexts,
 };
+use crate::pg_return_null;
 
 impl<'a, T: IntoDatum> SetOfIterator<'a, T> {
     #[doc(hidden)]

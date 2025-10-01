@@ -22,9 +22,11 @@
 #[cfg(
     any(
         // no features at all will cause problems
-        not(any(feature = "pg11", feature = "pg12", feature = "pg13", feature = "pg14", feature = "pg15", feature = "pg16")),
+        not(any(feature = "pg11", feature = "pg12", feature = "pg13", feature = "pg14", feature = "pg15", feature = "pg16", feature = "pg17")),
   ))]
-std::compile_error!("exactly one feature must be provided (pg11, pg12, pg13, pg14, pg15, pg16)");
+std::compile_error!(
+    "exactly one feature must be provided (pg11, pg12, pg13, pg14, pg15, pg16, pg17)"
+);
 
 pub mod submodules;
 
@@ -82,6 +84,13 @@ mod pg16 {
 #[cfg(all(feature = "pg16", docsrs))]
 mod pg16;
 
+#[cfg(all(feature = "pg17", not(docsrs)))]
+mod pg17 {
+    include!(concat!(env!("OUT_DIR"), "/pg17.rs"));
+}
+#[cfg(all(feature = "pg17", docsrs))]
+mod pg17;
+
 // export each module publicly
 #[cfg(feature = "pg11")]
 pub use pg11::*;
@@ -95,6 +104,8 @@ pub use pg14::*;
 pub use pg15::*;
 #[cfg(feature = "pg16")]
 pub use pg16::*;
+#[cfg(feature = "pg17")]
+pub use pg17::*;
 
 // feature gate each pg-specific oid module
 #[cfg(all(feature = "pg11", not(docsrs)))]
@@ -139,6 +150,13 @@ mod pg16_oids {
 #[cfg(all(feature = "pg6", docsrs))]
 mod pg16_oids;
 
+#[cfg(all(feature = "pg17", not(docsrs)))]
+mod pg17_oids {
+    include!(concat!(env!("OUT_DIR"), "/pg17_oids.rs"));
+}
+#[cfg(all(feature = "pg17", docsrs))]
+mod pg17_oids;
+
 // export that module publicly
 #[cfg(feature = "pg11")]
 pub use pg11_oids::*;
@@ -152,6 +170,8 @@ pub use pg14_oids::*;
 pub use pg15_oids::*;
 #[cfg(feature = "pg16")]
 pub use pg16_oids::*;
+#[cfg(feature = "pg17")]
+pub use pg17_oids::*;
 
 // expose things we want available for all versions
 pub use all_versions::*;
@@ -176,6 +196,8 @@ pub use internal::pg15::*;
 
 #[cfg(feature = "pg16")]
 pub use internal::pg16::*;
+#[cfg(feature = "pg17")]
+pub use internal::pg17::*;
 
 /// A trait applied to all Postgres `pg_sys::Node` types and subtypes
 pub trait PgNode: seal::Sealed {
@@ -418,7 +440,7 @@ mod all_versions {
         }
 
         // Postgres 16 does **and** it's implemented different, so we'll just call it now that we can
-        #[cfg(feature = "pg16")]
+        #[cfg(any(feature = "pg16", feature = "pg17"))]
         pg_sys::GetMemoryChunkContext(pointer)
     }
 
@@ -802,6 +824,42 @@ mod internal {
         pub use crate::pg16::AllocSetContextCreateInternal as AllocSetContextCreateExtended;
 
         pub const QTW_EXAMINE_RTES: u32 = crate::pg16::QTW_EXAMINE_RTES_BEFORE;
+
+        /// # Safety
+        ///
+        /// This function wraps Postgres' internal `IndexBuildHeapScan` method, and therefore, is
+        /// inherently unsafe
+        pub unsafe fn IndexBuildHeapScan<T>(
+            heap_relation: crate::Relation,
+            index_relation: crate::Relation,
+            index_info: *mut crate::IndexInfo,
+            build_callback: crate::IndexBuildCallback,
+            build_callback_state: *mut T,
+        ) {
+            let heap_relation_ref = heap_relation.as_ref().unwrap();
+            let table_am = heap_relation_ref.rd_tableam.as_ref().unwrap();
+
+            table_am.index_build_range_scan.unwrap()(
+                heap_relation,
+                index_relation,
+                index_info,
+                true,
+                false,
+                true,
+                0,
+                crate::InvalidBlockNumber,
+                build_callback,
+                build_callback_state as *mut std::os::raw::c_void,
+                std::ptr::null_mut(),
+            );
+        }
+    }
+
+    #[cfg(feature = "pg17")]
+    pub(crate) mod pg17 {
+        pub use crate::pg17::AllocSetContextCreateInternal as AllocSetContextCreateExtended;
+
+        pub const QTW_EXAMINE_RTES: u32 = crate::pg17::QTW_EXAMINE_RTES_BEFORE;
 
         /// # Safety
         ///

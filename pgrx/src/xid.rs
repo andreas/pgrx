@@ -27,7 +27,8 @@ pub fn xid_to_64bit(xid: pg_sys::TransactionId) -> u64 {
     feature = "pg13",
     feature = "pg14",
     feature = "pg15",
-    feature = "pg16"
+    feature = "pg16",
+    feature = "pg17"
 ))]
 #[inline]
 pub fn xid_to_64bit(xid: pg_sys::TransactionId) -> u64 {

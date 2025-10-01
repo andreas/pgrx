@@ -654,16 +654,8 @@ pub fn SUPPORTED_VERSIONS() -> Vec<PgVersion> {
         PgVersion::new(13, PgMinorVersion::Latest, None),
         PgVersion::new(14, PgMinorVersion::Latest, None),
         PgVersion::new(15, PgMinorVersion::Latest, None),
-        PgVersion::new(
-            16,
-            PgMinorVersion::Beta(2),
-            Some(
-                Url::parse(
-                    "https://ftp.postgresql.org/pub/source/v16beta2/postgresql-16beta2.tar.bz2",
-                )
-                .expect("invalid url for v16beta2"),
-            ),
-        ),
+        PgVersion::new(16, PgMinorVersion::Latest, None),
+        PgVersion::new(17, PgMinorVersion::Latest, None),
     ]
 }
 
